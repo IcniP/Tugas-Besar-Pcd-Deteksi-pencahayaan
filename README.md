@@ -22,7 +22,7 @@ Aplikasi web statis (`index.html`, `style.css`, `pipeline.js`, `exif.js`, `app.j
 3. **Tahap 2 — Transformasi Intensitas:** Invers gamma sRGB (IEC 61966-2-1), luminans relatif ITU-R BT.709, dan normalisasi eksposur EXIF $Y_{\text{norm}} = Y \cdot \frac{N^2}{t \cdot \text{ISO}}$.
 4. **Tahap 3 — Histogram 256-Bin & Fitur Sebaran:** `mean`, `median`, $P_5$, $P_{95}$, simpangan baku, entropi Shannon $H$, rasio keseragaman ($P_5/\mu$), dan rerata terpotong $P_5\text{–}P_{95}$.
 5. **Tahap 4 & 5 — Segmentasi Otsu, Silau, & Morfologi Elips $7\times 7$:** Pemetaan area gelap (biru) dan piksel jenuh/silau $I \ge 240$ (merah) beserta pembersihan komponen *noise* kecil.
-6. **Tahap 6 — Estimasi Lux & Status SNI 6197:2020:** Model terkalibrasi $\ln \hat{E} = 5{,}8623 + 0{,}9139 \ln Y_{\text{norm,ROI}}^{(P_5\text{–}P_{95})}$ (`Kurang` $<350$ lx, `Cukup` $350\text{–}750$ lx, `Berlebih` $>750$ lx) lengkap dengan pembanding **Baseline Klasik** dan **toggle studi ablasi interaktif**.
+6. **Tahap 6 — Evaluasi Pencahayaan Berbasis Distribusi 0–255:** Penilaian kecukupan langsung dari grafik distribusi histogram 0–255 (**`Cukup`** jika rata-rata $\mu \ge 100$ atau $\ge 55\%$ piksel berada di sisi kanan $\ge 100$; **`Berlebih`** jika $\mu > 215$ atau silau $\ge 15\%$; **`Kurang`** jika distribusi dominan di sisi kiri $< 100$), lengkap dengan pembanding **Baseline Full-Frame** dan **toggle studi ablasi interaktif**.
 
 ---
 

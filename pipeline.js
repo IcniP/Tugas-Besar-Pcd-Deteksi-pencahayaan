@@ -43,25 +43,23 @@
     INFERNO_LUT[i * 3 + 2] = Math.round(a[2] + (b[2] - a[2]) * frac);
   }
 
-  // Konstanta kalibrasi default dari Notebook (16 kondisi ISO 125, Shutter 1/100 s, f/1.7, WB 5000K)
+  // Konstanta default klasifikasi berbasis distribusi histogram intensitas 0-255
   const DEFAULT_CONFIG = {
-    beta0: 5.8623,
-    beta1: 0.9139,
-    baselineA: -41.5663,
-    baselineB: 2.2438,
+    meanCukupMin: 100.0,       // Rata-rata >= 100/255 -> Cukup
+    rightRatioMinPct: 55.0,    // Atau >= 55% piksel distribusi berada di sisi kanan (>= 100) -> Cukup
+    meanBerlebihMax: 215.0,    // Rata-rata > 215/255 -> Berlebih
+    glareBerlebihPct: 15.0,    // Atau >= 15% piksel jenuh/silau (>= 240) -> Berlebih
     iso: 125,
-    shutterDenom: 100, // 1/100 detik
+    shutterDenom: 100,         // 1/100 detik (untuk peta luminans Y_norm)
     fNumber: 1.7,
-    luxLower: 350.0,   // SNI 6197:2020
-    luxUpper: 750.0,   // EN 12464-1 / rekomendasi kenyamanan visual
     darkPixelThreshold: 50,
     glareThreshold: 240,
     minComponentRatio: 0.003,
-    roiMode: "auto",         // "auto" | "center60" | "full"
-    useGamma: true,          // Ablasi 2 toggle
-    useExifNorm: true,       // Ablasi 1 toggle
-    useTrimmedP5P95: true,   // Ablasi 4 toggle
-    useMorphology: true,     // Ablasi 5 toggle
+    roiMode: "auto",           // "auto" | "center60" | "full"
+    useGamma: true,            // Toggle invers gamma untuk peta luminans Y_norm
+    useExifNorm: true,         // Toggle normalisasi EXIF untuk peta luminans Y_norm
+    useTrimmedP5P95: true,     // Toggle pemangkasan P5-P95 pada rata-rata distribusi ROI
+    useMorphology: true,       // Toggle morfologi elips 7x7 pada peta area gelap/silau
   };
 
   // ============================================================================
@@ -453,27 +451,35 @@
   }
 
   // ============================================================================
-  // PIPELINE UTAMA END-TO-END (TAHAP 1 - TAHAP 6)
+  // KLASIFIKASI PENCAHAYAAN BERBASIS DISTRIBUSI HISTOGRAM 0 - 255
   // ============================================================================
-  function classifySNI(lux, lower, upper) {
-    if (lux < lower) {
-      return {
-        label: "Kurang",
-        code: "kurang",
-        advice: "Pencahayaan di bawah standar SNI 6197:2020 (350 lx). Tambahkan lampu meja atau buka tirai jendela.",
-      };
-    }
-    if (lux > upper) {
+  function classifyDistribution(meanVal, rightRatioPct, glareRatioPct, cfg) {
+    const minMean = cfg.meanCukupMin;
+    const minRight = cfg.rightRatioMinPct;
+    const maxMean = cfg.meanBerlebihMax;
+    const maxGlare = cfg.glareBerlebihPct;
+
+    if (meanVal > maxMean || glareRatioPct >= maxGlare) {
       return {
         label: "Berlebih",
         code: "berlebih",
-        advice: "Pencahayaan melampaui batas kenyamanan visual. Kurangi silau langsung atau gunakan difuser/tirai.",
+        reason: `Distribusi menumpuk di ujung kanan (rata-rata ${meanVal.toFixed(1)}/255, silau ${glareRatioPct.toFixed(1)}%).`,
+        advice: "Pencahayaan terlalu kuat/silau di ujung kanan grafik (215–255). Kurangi cahaya langsung atau gunakan difuser/tirai.",
+      };
+    }
+    if (meanVal >= minMean || rightRatioPct >= minRight) {
+      return {
+        label: "Cukup",
+        code: "cukup",
+        reason: `Rata-rata ${meanVal.toFixed(1)}/255 (≥${minMean}) dan ${rightRatioPct.toFixed(1)}% grafik distribusi di sisi kanan.`,
+        advice: "Pencahayaan ruang belajar sudah CUKUP: distribusi histogram dominan berada di sisi kanan (≥100) tanpa silau berlebih.",
       };
     }
     return {
-      label: "Cukup",
-      code: "cukup",
-      advice: "Pencahayaan ideal dan memenuhi standar SNI 6197:2020 untuk ruang belajar & membaca.",
+      label: "Kurang",
+      code: "kurang",
+      reason: `Rata-rata ${meanVal.toFixed(1)}/255 (<${minMean}) dan grafik distribusi dominan di sisi kiri (${(100 - rightRatioPct).toFixed(1)}%).`,
+      advice: "Pencahayaan masih KURANG: sebaran grafik menumpuk di sisi kiri (0–99). Tambahkan lampu meja atau buka tirai jendela.",
     };
   }
 
@@ -482,12 +488,21 @@
     const cfg = Object.assign({}, DEFAULT_CONFIG, userConfig || {});
     const n = width * height;
 
-    // --- Baseline Klasik: rerata grayscale citra mentah seluruh frame ---
+    // --- Baseline Klasik: rerata & distribusi kanan grayscale citra mentah seluruh frame (0-255) ---
     const grayRaw = rgbToGray(rgbaRaw, width, height);
     let rawGraySum = 0;
-    for (let i = 0; i < n; i++) rawGraySum += grayRaw[i];
+    let rawRightCnt = 0;
+    let rawGlareCnt = 0;
+    const rightCut = Math.round(cfg.meanCukupMin);
+    for (let i = 0; i < n; i++) {
+      const v = grayRaw[i];
+      rawGraySum += v;
+      if (v >= rightCut) rawRightCnt++;
+      if (v >= cfg.glareThreshold) rawGlareCnt++;
+    }
     const baselineGrayMean = rawGraySum / n;
-    const luxBaseline = Math.max(0, cfg.baselineA + cfg.baselineB * baselineGrayMean);
+    const baselineRightPct = (rawRightCnt / n) * 100.0;
+    const baselineGlarePct = (rawGlareCnt / n) * 100.0;
 
     // --- Tahap 1: Gaussian Filter 5x5 + Deteksi ROI Kertas Acuan ---
     const t1 = performance.now();
@@ -535,7 +550,7 @@
     const roiYnVals = new Float32Array(Math.max(roiCount, 1));
     let roiGraySum = 0;
     let roiR = 0, roiG = 0, roiB = 0;
-    let darkPixCnt = 0, glarePixCnt = 0;
+    let darkPixCnt = 0, glarePixCnt = 0, rightPixCnt = 0;
     let roiYnSum = 0;
     let kIdx = 0;
 
@@ -545,6 +560,7 @@
       histRoi[gv]++;
       roiGraySum += gv;
       if (gv < cfg.darkPixelThreshold) darkPixCnt++;
+      if (gv >= rightCut) rightPixCnt++;
       if (gv >= cfg.glareThreshold) glarePixCnt++;
       const p = i * 4;
       roiR += rgbaBlur[p];
@@ -557,8 +573,12 @@
 
     const denomRoi = Math.max(roiCount, 1);
     const grayRoiMean = roiGraySum / denomRoi;
+    const rightRatioRoiPct = (rightPixCnt / denomRoi) * 100.0;
+    const leftRatioRoiPct = 100.0 - rightRatioRoiPct;
+    const darkRatioRoiPct = (darkPixCnt / denomRoi) * 100.0;
+    const glareRatioRoiPct = (glarePixCnt / denomRoi) * 100.0;
 
-    // Persentil P5, Median (P50), P95, Simpangan Baku, dan Entropi Shannon dari histogram ROI
+    // Persentil P5, Median (P50), P95, Trimmed Mean P5-P95 (0-255), Simpangan Baku, dan Entropi Shannon
     let acc = 0, p5 = 0, median = 0, p95 = 255;
     let foundP5 = false, foundMed = false, foundP95 = false;
     let entropy = 0;
@@ -580,7 +600,16 @@
     const uniformity = p5 / Math.max(grayRoiMean, 1e-6);
     const rbRatio = roiR / Math.max(roiB, 1e-6);
 
-    // P5-P95 Trimmed Mean pada Y_norm (Tahap 3 & 6)
+    // Trimmed Mean P5-P95 pada skala 0-255 (meredam piksel tepi/silau ekstrem)
+    let trimGraySum = 0, trimGrayCnt = 0;
+    for (let b = p5; b <= p95; b++) {
+      trimGraySum += b * histRoi[b];
+      trimGrayCnt += histRoi[b];
+    }
+    const grayRoiTrimmed = trimGrayCnt > 0 ? trimGraySum / trimGrayCnt : grayRoiMean;
+    const scoreMean0255 = cfg.useTrimmedP5P95 ? grayRoiTrimmed : grayRoiMean;
+
+    // P5-P95 Trimmed Mean pada Y_norm (untuk statistik peta luminans)
     const ynMeanAll = roiYnSum / denomRoi;
     let ynFeature = ynMeanAll;
     if (cfg.useTrimmedP5P95 && roiCount > 20) {
@@ -638,27 +667,29 @@
     const glareAreaPct = (glareAreaCnt / n) * 100.0;
     const tSegMorph = performance.now() - t5;
 
-    // --- Tahap 6: Estimasi Iluminans Log-Log & Klasifikasi SNI 6197:2020 ---
-    const EPS = 1e-6;
-    const luxEstimated = Math.exp(cfg.beta0 + cfg.beta1 * Math.log(Math.max(ynFeature, EPS)));
-    const sni = classifySNI(luxEstimated, cfg.luxLower, cfg.luxUpper);
-    const sniBaseline = classifySNI(luxBaseline, cfg.luxLower, cfg.luxUpper);
+    // --- Tahap 6: Penilaian Pencahayaan Berbasis Distribusi Histogram 0-255 ---
+    const status = classifyDistribution(scoreMean0255, rightRatioRoiPct, glareRatioRoiPct, cfg);
+    const statusBaseline = classifyDistribution(baselineGrayMean, baselineRightPct, baselineGlarePct, cfg);
 
     const totalMs = performance.now() - tStart;
 
     return {
       width,
       height,
-      luxEstimated,
-      luxBaseline,
-      sni,
-      sniBaseline,
+      meanIntensity: scoreMean0255,
+      baselineIntensity: baselineGrayMean,
+      rightRatioPct: rightRatioRoiPct,
+      leftRatioPct: leftRatioRoiPct,
+      baselineRightPct,
+      status,
+      statusBaseline,
       features: {
         baselineGrayMean,
         yNormFeature: ynFeature,
         yNormMean: ynMeanAll,
         expFactor,
         grayRoiMean,
+        grayRoiTrimmed,
         grayRoiMedian: median,
         grayRoiP5: p5,
         grayRoiP95: p95,
@@ -666,8 +697,10 @@
         entropy,
         uniformity,
         rbRatio,
-        darkRatioRoiPct: (darkPixCnt / denomRoi) * 100.0,
-        glareRatioRoiPct: (glarePixCnt / denomRoi) * 100.0,
+        rightRatioRoiPct,
+        leftRatioRoiPct,
+        darkRatioRoiPct,
+        glareRatioRoiPct,
         otsuThresh,
         darkAreaPct,
         glareAreaPct,
@@ -764,7 +797,7 @@
     SRGB_TO_LIN_LUT,
     analyzeFrame,
     renderVisualPanels,
-    classifySNI,
+    classifyDistribution,
   };
 
   if (typeof module !== "undefined" && module.exports) {

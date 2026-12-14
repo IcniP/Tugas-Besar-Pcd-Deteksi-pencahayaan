@@ -45,18 +45,18 @@
   const MAX_HISTORY = 60;
 
   // ============================================================================
-  // KONFIGURASI DARI UI
+  // KONFIGURASI DARI UI (ACUAN DISTRIBUSI HISTOGRAM 0-255)
   // ============================================================================
   function getConfigFromUI() {
     return {
       roiMode: $("cfgRoiMode").value,
+      meanCukupMin: parseFloat($("cfgMeanMin").value) || 100,
+      rightRatioMinPct: parseFloat($("cfgRightPct").value) || 55,
+      meanBerlebihMax: parseFloat($("cfgMeanMax").value) || 215,
+      glareBerlebihPct: parseFloat($("cfgGlareMax").value) || 15,
       iso: parseFloat($("cfgIso").value) || 125,
       shutterDenom: parseFloat($("cfgShutter").value) || 100,
       fNumber: parseFloat($("cfgFnum").value) || 1.7,
-      beta0: parseFloat($("cfgBeta0").value) || 5.8623,
-      beta1: parseFloat($("cfgBeta1").value) || 0.9139,
-      luxLower: parseFloat($("cfgLuxLower").value) || 350,
-      luxUpper: parseFloat($("cfgLuxUpper").value) || 750,
       useGamma: $("chkGamma").checked,
       useExifNorm: $("chkExif").checked,
       useTrimmedP5P95: $("chkTrim").checked,
@@ -68,9 +68,9 @@
     const cfg = getConfigFromUI();
     exifBanner.innerHTML =
       `${sourceText ? `<strong>${sourceText}</strong> &middot; ` : ""}` +
-      `ISO <strong>${cfg.iso}</strong> &middot; Shutter <strong>1/${Math.round(cfg.shutterDenom)} s</strong> &middot; ` +
-      `<strong>f/${cfg.fNumber.toFixed(1)}</strong> &middot; ` +
-      `ln(&Ecirc;) = ${cfg.beta0.toFixed(4)} + ${cfg.beta1.toFixed(4)}&middot;ln(Y<sub>norm</sub>)`;
+      `Acuan Distribusi 0–255: <strong>&mu; &ge; ${cfg.meanCukupMin}</strong> atau ` +
+      `<strong>Kanan &ge; ${cfg.rightRatioMinPct}%</strong> = Cukup &middot; ` +
+      `Berlebih &gt; <strong>${cfg.meanBerlebihMax}</strong>`;
   }
 
   // ============================================================================
@@ -291,15 +291,18 @@
     const res = LightPipeline.analyzeFrame(imgData.data, imgData.width, imgData.height, cfg);
     const panels = LightPipeline.renderVisualPanels(res);
 
-    // 1. Update Hero Card & Metrik
-    $("valLuxUsulan").textContent = res.luxEstimated.toFixed(1);
-    $("valLuxBaseline").textContent = res.luxBaseline.toFixed(1);
-    $("valSniBadge").textContent = res.sni.label.toUpperCase();
-    $("valAdvice").textContent = res.sni.advice;
-    $("sniHero").className = `sni-hero sni-${res.sni.code}`;
+    // 1. Update Hero Card & Metrik (Berbasis Distribusi 0-255)
+    $("valMeanUsulan").textContent = res.meanIntensity.toFixed(1);
+    $("valRightPct").textContent = `${res.rightRatioPct.toFixed(1)}%`;
+    $("valMeanBaseline").textContent = res.baselineIntensity.toFixed(1);
+    $("valSniBadge").textContent = res.status.label.toUpperCase();
+    $("valAdvice").textContent = `${res.status.reason} ${res.status.advice}`;
+    $("sniHero").className = `sni-hero sni-${res.status.code}`;
     $("procTimeBadge").textContent = `Waktu: ${res.timing.totalMs.toFixed(0)} ms (${res.width}×${res.height})`;
 
     const f = res.features;
+    $("mLeftRight").textContent = `Kiri ${f.leftRatioRoiPct.toFixed(0)}% | Kanan ${f.rightRatioRoiPct.toFixed(0)}%`;
+    $("mMedianP595").textContent = `${f.grayRoiMedian} (P5=${f.grayRoiP5}, P95=${f.grayRoiP95})`;
     $("mDarkArea").textContent = `${f.darkAreaPct.toFixed(1)}%`;
     $("mGlareArea").textContent = `${f.glareAreaPct.toFixed(2)}%`;
     $("mUniformity").textContent = f.uniformity.toFixed(3);
@@ -309,25 +312,34 @@
     if (f.rbRatio > 1.25) lampTag = "Hangat";
     else if (f.rbRatio < 0.85) lampTag = "Dingin";
     $("mRBRatio").textContent = `${f.rbRatio.toFixed(2)} (${lampTag})`;
-    $("mRoiInfo").textContent = `${f.roiAreaPct.toFixed(0)}% (${f.roiMethod})`;
-    $("mYnorm").textContent = f.yNormFeature.toFixed(4);
-    $("mMorphComp").textContent = `${f.compRaw} → ${f.compClean} komp.`;
+    $("mRoiInfo").textContent = `${f.roiAreaPct.toFixed(0)}% (${f.compRaw}→${f.compClean} komp.)`;
 
-    // 2. Render 4-Panel Diagnostik
+    // 2. Render 4-Panel Diagnostik (Histogram berwarna berdasarkan zona Kiri <100 vs Kanan >=100 vs Silau >=240)
     drawBufferToCanvas(canvasRoi, panels.roiOverlay, res.width, res.height);
     drawBufferToCanvas(canvasHeatmap, panels.heatmap, res.width, res.height);
-    drawHistogram256(canvasHist, res.buffers.histRoi, f.otsuThresh, cfg.darkPixelThreshold, cfg.glareThreshold, f.entropy);
+    drawHistogram256(
+      canvasHist,
+      res.buffers.histRoi,
+      res.meanIntensity,
+      cfg.meanCukupMin,
+      f.otsuThresh,
+      cfg.glareThreshold || 240,
+      f.leftRatioRoiPct,
+      f.rightRatioRoiPct
+    );
     drawBufferToCanvas(canvasProblem, panels.problemMap, res.width, res.height);
 
-    // 3. Tambah ke Grafik Pencahayaan Ruangan Real-Time
+    // 3. Tambah ke Grafik Pencahayaan Ruangan Real-Time (Skala 0-255)
     if (pushToHistory) {
       const now = new Date();
       const timeStr = now.toTimeString().slice(0, 8);
       historyLog.push({
         time: timeStr,
-        luxUsulan: res.luxEstimated,
-        luxBaseline: res.luxBaseline,
-        status: res.sni.label,
+        meanUsulan: res.meanIntensity,
+        meanBaseline: res.baselineIntensity,
+        median: f.grayRoiMedian,
+        rightPct: res.rightRatioPct,
+        status: res.status.label,
         darkPct: f.darkAreaPct,
         glarePct: f.glareAreaPct,
         uniformity: f.uniformity,
@@ -348,9 +360,9 @@
   }
 
   // ============================================================================
-  // PANEL 3: HISTOGRAM 256-BIN ROI
+  // PANEL 3: HISTOGRAM DISTRIBUSI 0-255 BERWARNA ZONA (KIRI <100 vs KANAN >=100)
   // ============================================================================
-  function drawHistogram256(canvas, hist, otsuT, darkT, glareT, entropy) {
+  function drawHistogram256(canvas, hist, meanVal, cutRight, otsuT, glareT, leftPct, rightPct) {
     const w = 480, h = 360;
     canvas.width = w;
     canvas.height = h;
@@ -359,15 +371,22 @@
     ctx.fillStyle = "#070d1a";
     ctx.fillRect(0, 0, w, h);
 
-    const pad = { l: 44, r: 16, t: 28, b: 34 };
+    const pad = { l: 42, r: 16, t: 36, b: 36 };
     const pw = w - pad.l - pad.r;
     const ph = h - pad.t - pad.b;
 
     let maxH = 1;
     for (let i = 0; i < 256; i++) if (hist[i] > maxH) maxH = hist[i];
 
+    // Shading zona Kiri (<cutRight) vs Kanan (>=cutRight)
+    const cutX = pad.l + (cutRight / 255) * pw;
+    ctx.fillStyle = "rgba(239, 68, 68, 0.06)";
+    ctx.fillRect(pad.l, pad.t, cutX - pad.l, ph);
+    ctx.fillStyle = "rgba(16, 185, 129, 0.08)";
+    ctx.fillRect(cutX, pad.t, pad.l + pw - cutX, ph);
+
     // Grid horizontal
-    ctx.strokeStyle = "rgba(148, 163, 184, 0.16)";
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.14)";
     ctx.lineWidth = 1;
     for (let g = 0; g <= 4; g++) {
       const gy = pad.t + (ph * g) / 4;
@@ -377,53 +396,72 @@
       ctx.stroke();
     }
 
-    // Batang histogram
+    // Batang histogram berwarna per zona: Gelap/Kiri (merah-abu), Kanan/Cukup (hijau-cyan), Silau (oranye)
     const barW = pw / 256;
-    ctx.fillStyle = "#38bdf8";
     for (let i = 0; i < 256; i++) {
       const bh = (hist[i] / maxH) * ph;
-      if (bh > 0) {
-        ctx.fillRect(pad.l + i * barW, pad.t + ph - bh, Math.max(barW, 1.4), bh);
-      }
+      if (bh <= 0) continue;
+      if (i >= glareT) ctx.fillStyle = "#f59e0b";
+      else if (i >= cutRight) ctx.fillStyle = "#10b981";
+      else if (i < 50) ctx.fillStyle = "#f87171";
+      else ctx.fillStyle = "#64748b";
+      ctx.fillRect(pad.l + i * barW, pad.t + ph - bh, Math.max(barW, 1.5), bh);
     }
 
-    // Garis ambang vertikal
-    const drawVLine = (val, color, label) => {
-      const x = pad.l + (val / 255) * pw;
-      ctx.save();
-      ctx.strokeStyle = color;
-      ctx.setLineDash([5, 4]);
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.moveTo(x, pad.t);
-      ctx.lineTo(x, pad.t + ph);
-      ctx.stroke();
-      ctx.fillStyle = color;
-      ctx.font = "bold 11px sans-serif";
-      ctx.fillText(label, Math.min(x + 4, w - 72), pad.t + 14);
-      ctx.restore();
-    };
+    // Garis ambang Cukup (100)
+    ctx.save();
+    ctx.strokeStyle = "#34d399";
+    ctx.setLineDash([5, 4]);
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(cutX, pad.t);
+    ctx.lineTo(cutX, pad.t + ph);
+    ctx.stroke();
 
-    drawVLine(darkT, "#60a5fa", `Gelap (${darkT})`);
-    drawVLine(otsuT, "#fbbf24", `Otsu (${otsuT})`);
-    drawVLine(glareT, "#f87171", `Silau (${glareT})`);
+    // Garis solid Rata-rata (meanVal)
+    const meanX = pad.l + (Math.min(255, Math.max(0, meanVal)) / 255) * pw;
+    ctx.setLineDash([]);
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(meanX, pad.t);
+    ctx.lineTo(meanX, pad.t + ph);
+    ctx.stroke();
 
-    // Sumbu X
+    // Label Rata-rata
+    ctx.fillStyle = "#38bdf8";
+    ctx.font = "bold 11.5px sans-serif";
+    ctx.textAlign = meanX > w - 95 ? "right" : "left";
+    ctx.fillText(`μ=${meanVal.toFixed(0)}`, meanX + (meanX > w - 95 ? -5 : 5), pad.t + 16);
+
+    // Label Ambang 100
+    ctx.fillStyle = "#34d399";
+    ctx.font = "bold 10.5px sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText(`Batas ${cutRight}`, Math.min(cutX + 4, w - 65), pad.t + 32);
+    ctx.restore();
+
+    // Header ringkasan proporsi Kiri vs Kanan
+    ctx.font = "bold 11.5px sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#fca5a5";
+    ctx.fillText(`Kiri (<${cutRight}): ${leftPct.toFixed(0)}%`, pad.l, 22);
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#6ee7b7";
+    ctx.fillText(`Kanan (≥${cutRight}): ${rightPct.toFixed(0)}%  |  Otsu=${otsuT}`, w - pad.r, 22);
+
+    // Sumbu X (0 - 255)
     ctx.fillStyle = "#94a3b8";
     ctx.font = "11px sans-serif";
     ctx.textAlign = "center";
-    for (const tick of [0, 64, 128, 192, 255]) {
+    for (const tick of [0, 50, 100, 150, 200, 255]) {
       const tx = pad.l + (tick / 255) * pw;
       ctx.fillText(String(tick), tx, h - 12);
     }
-    ctx.textAlign = "left";
-    ctx.fillStyle = "#cbd5e1";
-    ctx.font = "bold 11px sans-serif";
-    ctx.fillText(`Entropi H = ${entropy.toFixed(2)} bit`, pad.l, 17);
   }
 
   // ============================================================================
-  // GRAFIK PENCAHAYAAN RUANGAN REAL-TIME (TIME-SERIES CANVAS)
+  // GRAFIK PENCAHAYAAN RUANGAN REAL-TIME (SKALA 0 - 255 VS WAKTU)
   // ============================================================================
   function drawRoomLightingGraph() {
     const canvas = roomGraphCanvas;
@@ -448,57 +486,54 @@
       ctx.fillStyle = "#64748b";
       ctx.font = "14px sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText("Belum ada pembacaan. Klik 'Mulai Grafik Live' atau 'Unggah Foto' untuk merekam grafik pencahayaan ruangan.", w / 2, h / 2);
+      ctx.fillText("Belum ada pembacaan. Klik 'Mulai Grafik Live' atau 'Unggah Foto' untuk memantau distribusi intensitas (0–255).", w / 2, h / 2);
       return;
     }
 
-    // Hitung ringkasan statistik
-    const luxArr = historyLog.map((d) => d.luxUsulan);
-    const baseArr = historyLog.map((d) => d.luxBaseline);
-    const minL = Math.min(...luxArr);
-    const maxL = Math.max(...luxArr);
-    const avgL = luxArr.reduce((a, b) => a + b, 0) / luxArr.length;
-    const passCnt = luxArr.filter((v) => v >= cfg.luxLower && v <= cfg.luxUpper).length;
+    const meanArr = historyLog.map((d) => d.meanUsulan);
+    const minM = Math.min(...meanArr);
+    const maxM = Math.max(...meanArr);
+    const avgM = meanArr.reduce((a, b) => a + b, 0) / meanArr.length;
+    const passCnt = historyLog.filter((d) => d.status === "Cukup").length;
 
     $("gCount").textContent = String(historyLog.length);
-    $("gMin").textContent = minL.toFixed(1);
-    $("gAvg").textContent = avgL.toFixed(1);
-    $("gMax").textContent = maxL.toFixed(1);
-    $("gPassPct").textContent = `${((passCnt / luxArr.length) * 100).toFixed(0)}% (${passCnt}/${luxArr.length})`;
+    $("gMin").textContent = minM.toFixed(1);
+    $("gAvg").textContent = avgM.toFixed(1);
+    $("gMax").textContent = maxM.toFixed(1);
+    $("gPassPct").textContent = `${((passCnt / historyLog.length) * 100).toFixed(0)}% (${passCnt}/${historyLog.length})`;
 
-    const yMax = Math.max(cfg.luxUpper * 1.12, maxL * 1.18, Math.max(...baseArr) * 1.15, 420);
-    const yToPx = (v) => pad.t + ph - (Math.min(v, yMax) / yMax) * ph;
+    const yMax = 255.0;
+    const yToPx = (v) => pad.t + ph - (Math.min(Math.max(v, 0), yMax) / yMax) * ph;
     const xToPx = (idx) =>
       historyLog.length === 1 ? pad.l + pw / 2 : pad.l + (idx / (historyLog.length - 1)) * pw;
 
-    // Pita zona nyaman SNI (350 - 750 lux)
-    const yTopCukup = yToPx(cfg.luxUpper);
-    const yBotCukup = yToPx(cfg.luxLower);
-    ctx.fillStyle = "rgba(16, 185, 129, 0.09)";
+    // Pita zona Cukup (100 - 215)
+    const yTopCukup = yToPx(cfg.meanBerlebihMax);
+    const yBotCukup = yToPx(cfg.meanCukupMin);
+    ctx.fillStyle = "rgba(16, 185, 129, 0.10)";
     ctx.fillRect(pad.l, yTopCukup, pw, Math.max(0, yBotCukup - yTopCukup));
 
-    // Grid Y + label lux
+    // Grid Y (0, 50, 100, 150, 200, 255)
     ctx.strokeStyle = "rgba(148, 163, 184, 0.14)";
     ctx.fillStyle = "#94a3b8";
     ctx.font = "11px sans-serif";
     ctx.textAlign = "right";
-    for (let g = 0; g <= 5; g++) {
-      const val = (yMax * g) / 5;
+    for (const val of [0, 50, 100, 150, 200, 255]) {
       const py = yToPx(val);
       ctx.beginPath();
       ctx.moveTo(pad.l, py);
       ctx.lineTo(pad.l + pw, py);
       ctx.stroke();
-      ctx.fillText(`${Math.round(val)} lx`, pad.l - 8, py + 4);
+      ctx.fillText(String(val), pad.l - 8, py + 4);
     }
 
-    // Garis batas SNI 350 & 750
+    // Garis batas Cukup (100) & Berlebih (215)
     const drawRefLine = (val, color, txt) => {
       const py = yToPx(val);
       ctx.save();
       ctx.strokeStyle = color;
       ctx.setLineDash([6, 5]);
-      ctx.lineWidth = 1.5;
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
       ctx.moveTo(pad.l, py);
       ctx.lineTo(pad.l + pw, py);
@@ -509,30 +544,30 @@
       ctx.fillText(txt, pad.l + 8, py - 5);
       ctx.restore();
     };
-    drawRefLine(cfg.luxLower, "#34d399", `Batas Bawah SNI (${cfg.luxLower} lx)`);
-    drawRefLine(cfg.luxUpper, "#fbbf24", `Batas Atas Nyaman (${cfg.luxUpper} lx)`);
+    drawRefLine(cfg.meanCukupMin, "#34d399", `Batas Cukup (${cfg.meanCukupMin}/255)`);
+    drawRefLine(cfg.meanBerlebihMax, "#fbbf24", `Batas Berlebih (${cfg.meanBerlebihMax}/255)`);
 
-    // Kurva Baseline (merah putus-putus)
+    // Kurva Baseline Full-Frame (merah putus-putus)
     ctx.save();
     ctx.strokeStyle = "rgba(248, 113, 113, 0.78)";
     ctx.setLineDash([4, 4]);
     ctx.lineWidth = 2;
     ctx.beginPath();
     historyLog.forEach((d, i) => {
-      const x = xToPx(i), y = yToPx(d.luxBaseline);
+      const x = xToPx(i), y = yToPx(d.meanBaseline);
       if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     });
     ctx.stroke();
     ctx.restore();
 
-    // Area gradien & kurva Metode Usulan (biru-cyan solid)
+    // Area gradien & kurva Rerata Intensitas ROI (cyan solid)
     ctx.save();
     const grad = ctx.createLinearGradient(0, pad.t, 0, pad.t + ph);
     grad.addColorStop(0, "rgba(56, 189, 248, 0.34)");
     grad.addColorStop(1, "rgba(56, 189, 248, 0.0)");
     ctx.beginPath();
     historyLog.forEach((d, i) => {
-      const x = xToPx(i), y = yToPx(d.luxUsulan);
+      const x = xToPx(i), y = yToPx(d.meanUsulan);
       if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     });
     ctx.lineTo(xToPx(historyLog.length - 1), pad.t + ph);
@@ -545,17 +580,17 @@
     ctx.lineWidth = 2.8;
     ctx.beginPath();
     historyLog.forEach((d, i) => {
-      const x = xToPx(i), y = yToPx(d.luxUsulan);
+      const x = xToPx(i), y = yToPx(d.meanUsulan);
       if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     });
     ctx.stroke();
 
-    // Titik sampel Metode Usulan
+    // Titik sampel berwarna sesuai status
     historyLog.forEach((d, i) => {
-      const x = xToPx(i), y = yToPx(d.luxUsulan);
+      const x = xToPx(i), y = yToPx(d.meanUsulan);
       ctx.beginPath();
-      ctx.arc(x, y, 4.2, 0, Math.PI * 2);
-      ctx.fillStyle = d.luxUsulan < cfg.luxLower ? "#f87171" : d.luxUsulan > cfg.luxUpper ? "#fbbf24" : "#34d399";
+      ctx.arc(x, y, 4.4, 0, Math.PI * 2);
+      ctx.fillStyle = d.status === "Kurang" ? "#f87171" : d.status === "Berlebih" ? "#fbbf24" : "#34d399";
       ctx.fill();
       ctx.strokeStyle = "#070d1a";
       ctx.lineWidth = 1.4;
@@ -576,27 +611,27 @@
     ctx.textAlign = "right";
     ctx.font = "bold 11px sans-serif";
     ctx.fillStyle = "#38bdf8";
-    ctx.fillText("━━ Metode Usulan (Log-Log)", w - pad.r, 15);
+    ctx.fillText("━━ Rerata ROI (0–255)", w - pad.r, 15);
     ctx.fillStyle = "#f87171";
-    ctx.fillText("┄┄ Baseline (Grayscale)", w - pad.r - 185, 15);
+    ctx.fillText("┄┄ Baseline Full (0–255)", w - pad.r - 165, 15);
   }
 
   // ============================================================================
-  // EKSPOR CSV LOG
+  // EKSPOR CSV LOG (SKALA 0-255)
   // ============================================================================
   function exportHistoryCsv() {
     if (historyLog.length === 0) return;
-    const header = "Waktu,Lux_Usulan,Lux_Baseline,Status_SNI,Area_Gelap_Pct,Area_Silau_Pct,Keseragaman_P5_Mean,Entropi_Bit,Sumber\n";
+    const header = "Waktu,Mean_ROI_0_255,Median_ROI,Distribusi_Kanan_Pct,Baseline_Mean_0_255,Status_Pencahayaan,Area_Gelap_Pct,Area_Silau_Pct,Keseragaman_P5_Mean,Entropi_Bit,Sumber\n";
     const rows = historyLog
       .map(
         (d) =>
-          `${d.time},${d.luxUsulan.toFixed(2)},${d.luxBaseline.toFixed(2)},${d.status},${d.darkPct.toFixed(2)},${d.glarePct.toFixed(2)},${d.uniformity.toFixed(3)},${d.entropy.toFixed(3)},"${d.source}"`
+          `${d.time},${d.meanUsulan.toFixed(2)},${d.median},${d.rightPct.toFixed(2)},${d.meanBaseline.toFixed(2)},${d.status},${d.darkPct.toFixed(2)},${d.glarePct.toFixed(2)},${d.uniformity.toFixed(3)},${d.entropy.toFixed(3)},"${d.source}"`
       )
       .join("\n");
     const blob = new Blob([header + rows], { type: "text/csv;charset=utf-8;" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `log_pencahayaan_ruangan_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `log_distribusi_pencahayaan_${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(a.href);
   }
@@ -625,8 +660,8 @@
 
   btnExportCsv.addEventListener("click", exportHistoryCsv);
 
-  // Re-run otomatis saat pengguna mengubah toggle ablasi atau parameter kalibrasi
-  const reRunInputs = ["cfgRoiMode", "cfgIso", "cfgShutter", "cfgFnum", "cfgBeta0", "cfgBeta1", "cfgLuxLower", "cfgLuxUpper", "chkGamma", "chkExif", "chkTrim", "chkMorph"];
+  // Re-run otomatis saat pengguna mengubah toggle ablasi atau ambang distribusi
+  const reRunInputs = ["cfgRoiMode", "cfgMeanMin", "cfgRightPct", "cfgMeanMax", "cfgGlareMax", "cfgIso", "cfgShutter", "cfgFnum", "chkGamma", "chkExif", "chkTrim", "chkMorph"];
   reRunInputs.forEach((id) => {
     $(id).addEventListener("change", () => {
       updateExifBanner(lastSourceLabel);
@@ -640,13 +675,13 @@
   btnResetCfg.addEventListener("click", () => {
     const d = LightPipeline.DEFAULT_CONFIG;
     $("cfgRoiMode").value = d.roiMode;
+    $("cfgMeanMin").value = d.meanCukupMin;
+    $("cfgRightPct").value = d.rightRatioMinPct;
+    $("cfgMeanMax").value = d.meanBerlebihMax;
+    $("cfgGlareMax").value = d.glareBerlebihPct;
     $("cfgIso").value = d.iso;
     $("cfgShutter").value = d.shutterDenom;
     $("cfgFnum").value = d.fNumber;
-    $("cfgBeta0").value = d.beta0;
-    $("cfgBeta1").value = d.beta1;
-    $("cfgLuxLower").value = d.luxLower;
-    $("cfgLuxUpper").value = d.luxUpper;
     $("chkGamma").checked = d.useGamma;
     $("chkExif").checked = d.useExifNorm;
     $("chkTrim").checked = d.useTrimmedP5P95;

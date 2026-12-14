@@ -14,7 +14,7 @@
         <span class="badge-course">IF25-40410 · Pengolahan Citra Digital · ITERA 2026</span>
         <h1>Analisis Kecukupan Pencahayaan Ruang Belajar</h1>
         <p class="subtitle">
-          Kamera Belakang HP &rarr; Pra-pemrosesan &amp; ROI Kertas &rarr; Invers Gamma &amp; EXIF &rarr; Histogram 256-Bin &rarr; Otsu &amp; Morfologi 7&times;7 &rarr; Estimasi Lux &amp; SNI 6197:2020
+          Kamera Belakang HP &rarr; Pra-pemrosesan &amp; ROI Kertas &rarr; Invers Gamma &amp; Luminans &rarr; Distribusi Histogram 0–255 &rarr; Otsu &amp; Morfologi 7&times;7 &rarr; Evaluasi Pencahayaan
         </p>
       </div>
       <div class="header-links">
@@ -61,34 +61,45 @@
         </div>
 
         <div id="exifBanner" class="exif-banner">
-          Pengaturan Aktif: <strong>ISO 125</strong> &middot; <strong>Shutter 1/100 s</strong> &middot; <strong>f/1.7</strong> &middot; Kalibrasi Notebook (ln(&Ecirc;) = 5.8623 + 0.9139&middot;ln(Y<sub>norm</sub>))
+          Acuan Distribusi 0–255: <strong>Rata-rata &ge; 100</strong> atau <strong>&ge; 55% piksel di sisi kanan (&ge;100)</strong> &rarr; <strong>Cukup</strong> &middot; Berlebih &gt; 215
         </div>
       </div>
 
-      <!-- RINGKASAN HASIL & STATUS SNI -->
+      <!-- RINGKASAN HASIL & STATUS DISTRIBUSI 0-255 -->
       <div class="card result-card">
         <div class="card-head">
-          <h2>2. Hasil Estimasi &amp; Status SNI 6197:2020</h2>
+          <h2>2. Hasil Analisis Distribusi Intensitas (0–255)</h2>
           <span id="procTimeBadge" class="meta-pill">Waktu: — ms</span>
         </div>
 
         <div id="sniHero" class="sni-hero sni-idle">
           <div class="sni-lux-block">
-            <span class="lux-label">Estimasi Iluminans (Metode Usulan)</span>
-            <div class="lux-value"><span id="valLuxUsulan">—</span> <small>lux</small></div>
-            <div class="lux-sub">Baseline Raw Grayscale: <strong id="valLuxBaseline">—</strong> lux</div>
+            <span class="lux-label">Rerata Intensitas ROI (Skala 0–255)</span>
+            <div class="lux-value"><span id="valMeanUsulan">—</span> <small>/ 255</small></div>
+            <div class="lux-sub">
+              Distribusi Kanan (&ge;100): <strong id="valRightPct">—</strong> &middot;
+              Baseline Full: <strong id="valMeanBaseline">—</strong>/255
+            </div>
           </div>
           <div class="sni-badge-block">
-            <span class="sni-tag-title">Status SNI (350–750 lx)</span>
+            <span class="sni-tag-title">Status Pencahayaan</span>
             <div id="valSniBadge" class="sni-big-badge">MENUNGGU</div>
           </div>
         </div>
 
         <p id="valAdvice" class="advice-text">
-          Buka kamera belakang HP atau unggah foto meja belajar untuk melihat estimasi iluminans, grafik ruangan, histogram, dan peta area gelap/silau.
+          Buka kamera belakang HP atau unggah foto meja belajar. Pencahayaan dinilai <strong>Cukup</strong> bila rata-rata intensitas <strong>&ge; 100/255</strong> atau sebaran grafik histogram dominan di sisi kanan.
         </p>
 
         <div class="metrics-grid">
+          <div class="metric-box">
+            <span class="m-label">Sebaran Kiri vs Kanan (100)</span>
+            <strong id="mLeftRight">—</strong>
+          </div>
+          <div class="metric-box">
+            <span class="m-label">Median / P5–P95 ROI</span>
+            <strong id="mMedianP595">—</strong>
+          </div>
           <div class="metric-box">
             <span class="m-label">Area Gelap (Otsu+Morf.)</span>
             <strong id="mDarkArea">—</strong>
@@ -110,27 +121,19 @@
             <strong id="mRBRatio">—</strong>
           </div>
           <div class="metric-box">
-            <span class="m-label">ROI Terdeteksi</span>
+            <span class="m-label">ROI &amp; Reduksi Morf.</span>
             <strong id="mRoiInfo">—</strong>
-          </div>
-          <div class="metric-box">
-            <span class="m-label">Luminans Y<sub>norm</sub></span>
-            <strong id="mYnorm">—</strong>
-          </div>
-          <div class="metric-box">
-            <span class="m-label">Reduksi Noise Morf.</span>
-            <strong id="mMorphComp">—</strong>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- SECTION 2: GRAFIK PENCAHAYAAN RUANGAN REAL-TIME -->
+    <!-- SECTION 2: GRAFIK PENCAHAYAAN RUANGAN REAL-TIME (0-255) -->
     <section class="card">
       <div class="card-head wrap-head">
         <div>
-          <h2>3. Grafik Pencahayaan Ruangan Real-Time (Lux vs Waktu)</h2>
-          <p class="card-desc">Rekaman dinamis saat memindai titik-titik meja belajar dengan kamera belakang HP (garis putus-putus hijau = batas bawah SNI 350 lux, oranye = batas atas 750 lux).</p>
+          <h2>3. Grafik Pencahayaan Ruangan Real-Time (Intensitas 0–255 vs Waktu)</h2>
+          <p class="card-desc">Rekaman dinamis rata-rata intensitas (0–255) saat memindai ruangan dengan kamera belakang HP (zona hijau 100–215 = pencahayaan cukup).</p>
         </div>
         <div class="btn-row compact">
           <button id="btnClearGraph" class="btn btn-ghost btn-sm">Reset Grafik</button>
@@ -140,10 +143,10 @@
 
       <div class="graph-stats">
         <span>Sampel: <strong id="gCount">0</strong></span>
-        <span>Min: <strong id="gMin">—</strong> lx</span>
-        <span>Rata-rata: <strong id="gAvg">—</strong> lx</span>
-        <span>Maks: <strong id="gMax">—</strong> lx</span>
-        <span>Kepatuhan SNI (&ge;350 lx): <strong id="gPassPct">—</strong></span>
+        <span>Min: <strong id="gMin">—</strong>/255</span>
+        <span>Rata-rata: <strong id="gAvg">—</strong>/255</span>
+        <span>Maks: <strong id="gMax">—</strong>/255</span>
+        <span>Status Cukup: <strong id="gPassPct">—</strong></span>
       </div>
 
       <div class="canvas-chart-wrap">
@@ -184,7 +187,7 @@
     <section class="card">
       <details>
         <summary class="accordion-summary">
-          <span>5. Pengaturan Parameter Kamera, Kalibrasi Regresi, &amp; Toggle Studi Ablasi Interaktif</span>
+          <span>5. Pengaturan Ambang Distribusi (0–255), Kamera, &amp; Toggle Studi Ablasi Interaktif</span>
           <small>Klik untuk membuka / menyetel ulang</small>
         </summary>
         <div class="settings-body">
@@ -198,7 +201,23 @@
               </select>
             </label>
             <label class="field">
-              <span>ISO Kamera</span>
+              <span>Ambang Rata-rata Cukup (0–255)</span>
+              <input id="cfgMeanMin" type="number" step="5" min="20" max="200" value="100" />
+            </label>
+            <label class="field">
+              <span>Min. Distribusi Sisi Kanan (%)</span>
+              <input id="cfgRightPct" type="number" step="5" min="20" max="90" value="55" />
+            </label>
+            <label class="field">
+              <span>Ambang Rata-rata Berlebih (0–255)</span>
+              <input id="cfgMeanMax" type="number" step="5" min="150" max="250" value="215" />
+            </label>
+            <label class="field">
+              <span>Batas Silau Berlebih (% piksel &ge;240)</span>
+              <input id="cfgGlareMax" type="number" step="1" min="1" max="60" value="15" />
+            </label>
+            <label class="field">
+              <span>ISO (Peta Luminans Y<sub>norm</sub>)</span>
               <input id="cfgIso" type="number" step="1" min="25" max="12800" value="125" />
             </label>
             <label class="field">
@@ -208,22 +227,6 @@
             <label class="field">
               <span>Aperture (f / N)</span>
               <input id="cfgFnum" type="number" step="0.1" min="0.9" max="22" value="1.7" />
-            </label>
-            <label class="field">
-              <span>Kalibrasi &beta;<sub>0</sub> (Intersep Log-Log)</span>
-              <input id="cfgBeta0" type="number" step="0.0001" value="5.8623" />
-            </label>
-            <label class="field">
-              <span>Kalibrasi &beta;<sub>1</sub> (Slope Log-Log)</span>
-              <input id="cfgBeta1" type="number" step="0.0001" value="0.9139" />
-            </label>
-            <label class="field">
-              <span>Batas Bawah SNI (lux)</span>
-              <input id="cfgLuxLower" type="number" step="10" value="350" />
-            </label>
-            <label class="field">
-              <span>Batas Atas Cukup (lux)</span>
-              <input id="cfgLuxUpper" type="number" step="10" value="750" />
             </label>
           </div>
 
