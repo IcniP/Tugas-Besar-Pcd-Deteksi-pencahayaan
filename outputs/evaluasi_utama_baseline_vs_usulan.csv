@@ -1,0 +1,13 @@
+Subset,n,Model,MAE_lux,MAPE_pos_pct,Spearman_rho,Accuracy,Precision_Macro,Recall_Macro,F1_Macro,Recall_Kurang
+"Subset Uji (30%, n=5)",5,Baseline (Raw Grayscale Linier),62.83080003356349,49.134194161327,0.8720815992723809,1.0,1.0,1.0,1.0,1.0
+"Subset Uji (30%, n=5)",5,Metode Usulan (Log-Log + Hist P5-P95),16.781307600187024,13.713000373969898,0.8999999999999998,1.0,1.0,1.0,1.0,1.0
+"Subset Uji (30%, n=5)",5,Metode Usulan (Sensitivitas excl. C16),15.712782355471091,11.248985173737044,0.8999999999999998,1.0,1.0,1.0,1.0,1.0
+Seluruh Tahap 2 (n=16),16,Baseline (Raw Grayscale Linier),70.1118323850717,67.97520884273925,0.7763856667201054,1.0,1.0,1.0,1.0,1.0
+Seluruh Tahap 2 (n=16),16,Metode Usulan (Log-Log + Hist P5-P95),29.783797787550803,33.506924046244855,0.793230531157838,1.0,1.0,1.0,1.0,1.0
+Seluruh Tahap 2 (n=16),16,Metode Usulan (Sensitivitas excl. C16),24.667789955721084,34.92262247763448,0.793230531157838,1.0,1.0,1.0,1.0,1.0
+"Tahap 2 Konsisten OK (Lux>0, n=14)",14,Baseline (Raw Grayscale Linier),80.12780844008194,67.97520884273925,0.6791208791208792,1.0,1.0,1.0,1.0,1.0
+"Tahap 2 Konsisten OK (Lux>0, n=14)",14,Metode Usulan (Log-Log + Hist P5-P95),33.891274961286335,33.506924046244855,0.6923076923076923,1.0,1.0,1.0,1.0,1.0
+"Tahap 2 Konsisten OK (Lux>0, n=14)",14,Metode Usulan (Sensitivitas excl. C16),28.019258596485304,34.92262247763448,0.6923076923076923,1.0,1.0,1.0,1.0,1.0
+Tahap 2 OK tanpa Outlier C16 (n=13),13,Baseline (Raw Grayscale Linier),77.52636101547904,41.900053215279705,0.6043956043956044,1.0,1.0,1.0,1.0,1.0
+Tahap 2 OK tanpa Outlier C16 (n=13),13,Metode Usulan (Log-Log + Hist P5-P95),30.601310843390326,15.023718067952016,0.6263736263736264,1.0,1.0,1.0,1.0,1.0
+Tahap 2 OK tanpa Outlier C16 (n=13),13,Metode Usulan (Sensitivitas excl. C16),23.441275688635887,13.561440580714127,0.6263736263736264,1.0,1.0,1.0,1.0,1.0

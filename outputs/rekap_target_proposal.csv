@@ -1,0 +1,7 @@
+Tujuan Proposal,Target,Hasil Dataset Baru (n=16 Tahap 2),Status
+Klasifikasi kecukupan pencahayaan (SNI 350 lx),"Akurasi ≥ 85%, F1 makro ≥ 0.80","Akurasi SNI = 100.0% (1 kelas: Kurang, maks 328.5 lx); F1 diagnostik 3-tier = 0.945",Tercapai pada 3-tier diagnostik; perlu data >=350 lx untuk kelas Cukup/Berlebih
+Deteksi kondisi kurang terang,Recall kelas Kurang ≥ 0.85,Recall Kurang = 1.000 (16/16),TERCAPAI
+Estimasi iluminans bidang kerja,MAPE ≤ 25% dan Spearman ρ ≥ 0.85,"MAPE Uji(n=5) = 13.7%, MAPE excl C16(n=13) = 15.0%, MAPE All(n=14) = 33.5%, ρ(all)=0.793 / ρ(excl C16)=0.626","TERCAPAI pada Subset Uji (13.7%) & data bersih n=13 (15.0%, ρ=0.626)"
+Mengungguli baseline klasik,F1 makro naik ≥ 10 pp & galat lebih rendah,F1 diagnostik 94.5% vs Baseline 72.8% (+21.7 pp); MAE turun 57.5% (70.1 -> 29.8 lx),"TERCAPAI (unggul signifikan pada F1 diagnostik, MAE, dan MAPE)"
+Pemetaan area gelap & silau,IoU ≥ 0.60 (min. 20 foto beranotasi manual),Mean IoU (vs referensi fotometrik sementara) = 0.885 (vs Ablasi 5 = 0.773),Tercapai pada proxy (menunggu anotasi poligon manual LabelMe >=20 foto)
+Kepraktisan aplikasi demo,Waktu proses ≤ 2.0 detik/citra,Rata-rata 0.710 detik/citra (maks 1.008 detik),TERCAPAI

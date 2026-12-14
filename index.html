@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Analisis Kecukupan Pencahayaan Ruang Belajar — Tugas Besar PCD ITERA</title>
+  <meta name="description" content="Aplikasi web berbasis kamera belakang HP untuk mengukur kecukupan pencahayaan ruang belajar (SNI 6197:2020) menggunakan 5 tahap pengolahan citra digital klasik." />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div>
+        <span class="badge-course">IF25-40410 · Pengolahan Citra Digital · ITERA 2026</span>
+        <h1>Analisis Kecukupan Pencahayaan Ruang Belajar</h1>
+        <p class="subtitle">
+          Kamera Belakang HP &rarr; Pra-pemrosesan &amp; ROI Kertas &rarr; Invers Gamma &amp; EXIF &rarr; Histogram 256-Bin &rarr; Otsu &amp; Morfologi 7&times;7 &rarr; Estimasi Lux &amp; SNI 6197:2020
+        </p>
+      </div>
+      <div class="header-links">
+        <a class="chip-link" href="Laporan_Hasil_Eksperimen_PCD.md" target="_blank" rel="noopener">Laporan Eksperimen</a>
+        <a class="chip-link" href="Notebook_Tubes_PCD_Pencahayaan.ipynb" target="_blank" rel="noopener">Notebook (.ipynb)</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- SECTION 1: KAMERA BELAKANG & KONTROL INPUT -->
+    <section class="grid-top">
+      <div class="card camera-card">
+        <div class="card-head">
+          <h2>1. Akuisisi Kamera Belakang / Unggah Foto</h2>
+          <span id="camStatusBadge" class="status-pill status-idle">Kamera Nonaktif</span>
+        </div>
+
+        <div class="viewport-wrap">
+          <video id="videoEl" playsinline autoplay muted></video>
+          <canvas id="previewCanvas" class="hidden"></canvas>
+          <div id="guideOverlay" class="guide-overlay">
+            <div class="guide-box">
+              <span>Arahkan ke Kertas HVS A4 Putih (~50 cm)</span>
+            </div>
+          </div>
+          <div id="emptyPrompt" class="empty-prompt">
+            <div class="empty-icon">&#128247;</div>
+            <p>Klik <strong>Buka Kamera Belakang</strong> untuk memindai ruangan secara real-time, atau <strong>Unggah Foto</strong> dari galeri/dataset.</p>
+            <small>Catatan: Akses kamera di HP memerlukan koneksi HTTPS (otomatis aktif saat deploy di GitHub Pages).</small>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button id="btnStartCam" class="btn btn-primary">&#128247; Buka Kamera Belakang</button>
+          <button id="btnLiveScan" class="btn btn-accent" disabled>&#9654; Mulai Grafik Live</button>
+          <button id="btnSnap" class="btn btn-secondary" disabled>&#128248; Tangkap &amp; Analisis</button>
+          <button id="btnSwitchCam" class="btn btn-ghost" disabled>&#128260; Ganti Kamera</button>
+          <button id="btnStopCam" class="btn btn-danger hidden">&#9724; Matikan</button>
+          <label class="btn btn-outline upload-label">
+            &#128194; Unggah Foto
+            <input id="fileInput" type="file" accept="image/*" hidden />
+          </label>
+        </div>
+
+        <div id="exifBanner" class="exif-banner">
+          Pengaturan Aktif: <strong>ISO 125</strong> &middot; <strong>Shutter 1/100 s</strong> &middot; <strong>f/1.7</strong> &middot; Kalibrasi Notebook (ln(&Ecirc;) = 5.8623 + 0.9139&middot;ln(Y<sub>norm</sub>))
+        </div>
+      </div>
+
+      <!-- RINGKASAN HASIL & STATUS SNI -->
+      <div class="card result-card">
+        <div class="card-head">
+          <h2>2. Hasil Estimasi &amp; Status SNI 6197:2020</h2>
+          <span id="procTimeBadge" class="meta-pill">Waktu: — ms</span>
+        </div>
+
+        <div id="sniHero" class="sni-hero sni-idle">
+          <div class="sni-lux-block">
+            <span class="lux-label">Estimasi Iluminans (Metode Usulan)</span>
+            <div class="lux-value"><span id="valLuxUsulan">—</span> <small>lux</small></div>
+            <div class="lux-sub">Baseline Raw Grayscale: <strong id="valLuxBaseline">—</strong> lux</div>
+          </div>
+          <div class="sni-badge-block">
+            <span class="sni-tag-title">Status SNI (350–750 lx)</span>
+            <div id="valSniBadge" class="sni-big-badge">MENUNGGU</div>
+          </div>
+        </div>
+
+        <p id="valAdvice" class="advice-text">
+          Buka kamera belakang HP atau unggah foto meja belajar untuk melihat estimasi iluminans, grafik ruangan, histogram, dan peta area gelap/silau.
+        </p>
+
+        <div class="metrics-grid">
+          <div class="metric-box">
+            <span class="m-label">Area Gelap (Otsu+Morf.)</span>
+            <strong id="mDarkArea">—</strong>
+          </div>
+          <div class="metric-box">
+            <span class="m-label">Area Silau (I &ge; 240)</span>
+            <strong id="mGlareArea">—</strong>
+          </div>
+          <div class="metric-box">
+            <span class="m-label">Keseragaman (P5/&mu;)</span>
+            <strong id="mUniformity">—</strong>
+          </div>
+          <div class="metric-box">
+            <span class="m-label">Entropi ROI (H)</span>
+            <strong id="mEntropy">—</strong>
+          </div>
+          <div class="metric-box">
+            <span class="m-label">Rasio Warna (R/B)</span>
+            <strong id="mRBRatio">—</strong>
+          </div>
+          <div class="metric-box">
+            <span class="m-label">ROI Terdeteksi</span>
+            <strong id="mRoiInfo">—</strong>
+          </div>
+          <div class="metric-box">
+            <span class="m-label">Luminans Y<sub>norm</sub></span>
+            <strong id="mYnorm">—</strong>
+          </div>
+          <div class="metric-box">
+            <span class="m-label">Reduksi Noise Morf.</span>
+            <strong id="mMorphComp">—</strong>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: GRAFIK PENCAHAYAAN RUANGAN REAL-TIME -->
+    <section class="card">
+      <div class="card-head wrap-head">
+        <div>
+          <h2>3. Grafik Pencahayaan Ruangan Real-Time (Lux vs Waktu)</h2>
+          <p class="card-desc">Rekaman dinamis saat memindai titik-titik meja belajar dengan kamera belakang HP (garis putus-putus hijau = batas bawah SNI 350 lux, oranye = batas atas 750 lux).</p>
+        </div>
+        <div class="btn-row compact">
+          <button id="btnClearGraph" class="btn btn-ghost btn-sm">Reset Grafik</button>
+          <button id="btnExportCsv" class="btn btn-outline btn-sm" disabled>Unduh Log CSV</button>
+        </div>
+      </div>
+
+      <div class="graph-stats">
+        <span>Sampel: <strong id="gCount">0</strong></span>
+        <span>Min: <strong id="gMin">—</strong> lx</span>
+        <span>Rata-rata: <strong id="gAvg">—</strong> lx</span>
+        <span>Maks: <strong id="gMax">—</strong> lx</span>
+        <span>Kepatuhan SNI (&ge;350 lx): <strong id="gPassPct">—</strong></span>
+      </div>
+
+      <div class="canvas-chart-wrap">
+        <canvas id="roomGraphCanvas" width="1100" height="300"></canvas>
+      </div>
+    </section>
+
+    <!-- SECTION 3: 4-PANEL DIAGNOSTIK PENGOLAHAN CITRA -->
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2>4. Visualisasi 4-Panel Tahapan Pengolahan Citra Digital</h2>
+          <p class="card-desc">Mengikuti dasbor 4-panel pada <code>Notebook_Tubes_PCD_Pencahayaan.ipynb</code> secara langsung di browser (tanpa server).</p>
+        </div>
+      </div>
+
+      <div class="panels-grid">
+        <div class="panel-item">
+          <div class="panel-title">Tahap 1: Input + Kontur ROI Kertas (Hijau)</div>
+          <canvas id="canvasRoi" width="480" height="360"></canvas>
+        </div>
+        <div class="panel-item">
+          <div class="panel-title">Tahap 2: Peta Luminans Y<sub>norm</sub> (Inferno)</div>
+          <canvas id="canvasHeatmap" width="480" height="360"></canvas>
+        </div>
+        <div class="panel-item">
+          <div class="panel-title">Tahap 3: Histogram 256-Bin ROI &amp; Ambang</div>
+          <canvas id="canvasHist" width="480" height="360"></canvas>
+        </div>
+        <div class="panel-item">
+          <div class="panel-title">Tahap 4 &amp; 5: Peta Masalah (Biru=Gelap, Merah=Silau)</div>
+          <canvas id="canvasProblem" width="480" height="360"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: PANEL KALIBRASI & UJI ABLASI INTERAKTIF -->
+    <section class="card">
+      <details>
+        <summary class="accordion-summary">
+          <span>5. Pengaturan Parameter Kamera, Kalibrasi Regresi, &amp; Toggle Studi Ablasi Interaktif</span>
+          <small>Klik untuk membuka / menyetel ulang</small>
+        </summary>
+        <div class="settings-body">
+          <div class="settings-grid">
+            <label class="field">
+              <span>Mode ROI (Tahap 1 / Ablasi 3)</span>
+              <select id="cfgRoiMode">
+                <option value="auto" selected>Otomatis (Deteksi Kertas HVS A4)</option>
+                <option value="center60">Crop Tengah 60% (Kalibrasi / Cepat)</option>
+                <option value="full">Seluruh Frame (Ablasi 3: Tanpa ROI)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>ISO Kamera</span>
+              <input id="cfgIso" type="number" step="1" min="25" max="12800" value="125" />
+            </label>
+            <label class="field">
+              <span>Shutter (1 / penyebut detik)</span>
+              <input id="cfgShutter" type="number" step="1" min="1" max="8000" value="100" />
+            </label>
+            <label class="field">
+              <span>Aperture (f / N)</span>
+              <input id="cfgFnum" type="number" step="0.1" min="0.9" max="22" value="1.7" />
+            </label>
+            <label class="field">
+              <span>Kalibrasi &beta;<sub>0</sub> (Intersep Log-Log)</span>
+              <input id="cfgBeta0" type="number" step="0.0001" value="5.8623" />
+            </label>
+            <label class="field">
+              <span>Kalibrasi &beta;<sub>1</sub> (Slope Log-Log)</span>
+              <input id="cfgBeta1" type="number" step="0.0001" value="0.9139" />
+            </label>
+            <label class="field">
+              <span>Batas Bawah SNI (lux)</span>
+              <input id="cfgLuxLower" type="number" step="10" value="350" />
+            </label>
+            <label class="field">
+              <span>Batas Atas Cukup (lux)</span>
+              <input id="cfgLuxUpper" type="number" step="10" value="750" />
+            </label>
+          </div>
+
+          <div class="toggles-row">
+            <label class="toggle-chip"><input id="chkGamma" type="checkbox" checked /> Invers Gamma sRGB (Ablasi 2)</label>
+            <label class="toggle-chip"><input id="chkExif" type="checkbox" checked /> Normalisasi EXIF (Ablasi 1)</label>
+            <label class="toggle-chip"><input id="chkTrim" type="checkbox" checked /> Histogram P5–P95 Trimmed (Ablasi 4)</label>
+            <label class="toggle-chip"><input id="chkMorph" type="checkbox" checked /> Morfologi Elips 7&times;7 (Ablasi 5)</label>
+            <button id="btnResetCfg" class="btn btn-ghost btn-sm">Reset Default Notebook</button>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- SECTION 5: RINGKASAN HASIL EKSPERIMEN NOTEBOOK -->
+    <section class="card">
+      <div class="card-head">
+        <h2>6. Ringkasan Hasil Validasi Eksperimen Notebook (Dataset Primer 32 Citra, ISO 125)</h2>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Skenario / Metode</th>
+              <th>Slope &beta;<sub>1</sub></th>
+              <th>MAE Uji (n=5)</th>
+              <th>MAPE Uji (n=5)</th>
+              <th>MAE All (n=16)</th>
+              <th>MAPE Bersih (n=13)</th>
+              <th>F1 Diagnostik</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Baseline (Raw Grayscale Seluruh Citra)</td>
+              <td>2,244</td>
+              <td>62,83 lx</td>
+              <td>49,13%</td>
+              <td>70,11 lx</td>
+              <td>41,90%</td>
+              <td>0,728</td>
+            </tr>
+            <tr class="row-highlight">
+              <td><strong>Metode Usulan (ROI + Gamma + EXIF + P5–P95)</strong></td>
+              <td><strong>0,914</strong></td>
+              <td><strong>16,78 lx</strong></td>
+              <td><strong>13,71%</strong></td>
+              <td><strong>29,78 lx</strong></td>
+              <td><strong>15,02%</strong></td>
+              <td><strong>0,945 (+21,7 pp)</strong></td>
+            </tr>
+            <tr>
+              <td>Ablasi 2 (Tanpa Linearisasi Gamma sRGB)</td>
+              <td>1,826</td>
+              <td>17,70 lx</td>
+              <td>14,58%</td>
+              <td>32,19 lx</td>
+              <td>15,85%</td>
+              <td>0,945</td>
+            </tr>
+            <tr>
+              <td>Ablasi 3 (Tanpa ROI Kertas Acuan)</td>
+              <td>0,900</td>
+              <td>69,40 lx</td>
+              <td>42,42%</td>
+              <td>75,39 lx</td>
+              <td>39,48%</td>
+              <td>1,000</td>
+            </tr>
+            <tr>
+              <td>Ablasi 4 (Hanya Rerata, Tanpa Histogram P5–P95)</td>
+              <td>0,914</td>
+              <td>16,83 lx</td>
+              <td>13,76%</td>
+              <td>30,04 lx</td>
+              <td>15,06%</td>
+              <td>0,945</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="footnote">
+        <strong>Tim Pengembang (Kelompok PCD ITERA 2026):</strong>
+        M Farisi Suyitno (123140152) &middot; Hanifah Hasanah (123140082) &middot; Doni Agus Setiawan (123140009) &middot; Handialrizky (123140012) &middot; Diva Amelia Saputri (123140212) &mdash; Dosen Pengampu: Mohamad Idris, S.Si., M.Sc.
+      </p>
+    </section>
+  </main>
+
+  <!-- Hidden working canvas untuk ekstraksi piksel dari video / file gambar -->
+  <canvas id="workCanvas" class="hidden"></canvas>
+
+  <script src="exif.js"></script>
+  <script src="pipeline.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

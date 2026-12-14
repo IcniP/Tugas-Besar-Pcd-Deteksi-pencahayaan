@@ -1,0 +1,65 @@
+ID_Norm,Kondisi_Txt,Lux_Mean,Metode_Segmentasi,IoU,Dice,Jumlah_Komponen,Rasio_Area_Gelap_pct,Sumber_GT
+T2-01,Ruang tengah,19.5,Metode Usulan (Otsu + Morfologi 7x7),0.9991509283691038,0.9995752838773464,1,51.6077152014652,proxy_photometric_ref
+T2-01,Ruang tengah,19.5,Otsu Tanpa Morfologi,0.9988880472697614,0.9994437143532088,1,51.62102220695971,proxy_photometric_ref
+T2-01,Ruang tengah,19.5,"Ablasi 5 (Ambang Tetap T=100, Tanpa Morfologi)",0.5165157108516484,0.681187418179245,1,100.0,proxy_photometric_ref
+T2-01,Ruang tengah,19.5,Pembanding (Adaptive + Morfologi 7x7),0.035938030236922845,0.0693825869655614,3,1.8562557234432235,proxy_photometric_ref
+T2-02,Kamar Jendela Buka,0.0,Metode Usulan (Otsu + Morfologi 7x7),1.0,1.0,1,100.0,proxy_photometric_ref
+T2-02,Kamar Jendela Buka,0.0,Otsu Tanpa Morfologi,1.0,1.0,1,100.0,proxy_photometric_ref
+T2-02,Kamar Jendela Buka,0.0,"Ablasi 5 (Ambang Tetap T=100, Tanpa Morfologi)",1.0,1.0,1,100.0,proxy_photometric_ref
+T2-02,Kamar Jendela Buka,0.0,Pembanding (Adaptive + Morfologi 7x7),0.0,0.0,0,0.0,proxy_photometric_ref
+T2-03,Lampu meja Buka,325.0,Metode Usulan (Otsu + Morfologi 7x7),0.9591690269788669,0.9791590350506426,1,44.76347870879121,proxy_photometric_ref
+T2-03,Lampu meja Buka,325.0,Otsu Tanpa Morfologi,0.9619636935908074,0.9806131446094305,80,45.0503663003663,proxy_photometric_ref
+T2-03,Lampu meja Buka,325.0,"Ablasi 5 (Ambang Tetap T=100, Tanpa Morfologi)",0.9250637169009079,0.9610733491877717,84,43.280463026556774,proxy_photometric_ref
+T2-03,Lampu meja Buka,325.0,Pembanding (Adaptive + Morfologi 7x7),0.1313192710302982,0.2321524513777708,10,6.225460737179487,proxy_photometric_ref
+T2-04,Lampu meja Buka 1,268.0,Metode Usulan (Otsu + Morfologi 7x7),0.9575891133511134,0.9783351437951731,1,46.16715315934066,proxy_photometric_ref
+T2-04,Lampu meja Buka 1,268.0,Otsu Tanpa Morfologi,0.95969612997401,0.9794336124822961,76,46.36568509615385,proxy_photometric_ref
+T2-04,Lampu meja Buka 1,268.0,"Ablasi 5 (Ambang Tetap T=100, Tanpa Morfologi)",0.9694150730991766,0.9844700452847184,83,46.85088999542125,proxy_photometric_ref
+T2-04,Lampu meja Buka 1,268.0,Pembanding (Adaptive + Morfologi 7x7),0.13723376211787774,0.24134661964714524,8,6.793011675824176,proxy_photometric_ref
+T2-05,lampu meja Buka 2,319.0,Metode Usulan (Otsu + Morfologi 7x7),0.9563285771412752,0.9776768466355786,1,46.70937786172161,proxy_photometric_ref
+T2-05,lampu meja Buka 2,319.0,Otsu Tanpa Morfologi,0.9618653801975648,0.9805620608899297,80,47.08254635989011,proxy_photometric_ref
+T2-05,lampu meja Buka 2,319.0,"Ablasi 5 (Ambang Tetap T=100, Tanpa Morfologi)",0.9770825988950147,0.9884084756409298,84,47.85599816849817,proxy_photometric_ref
+T2-05,lampu meja Buka 2,319.0,Pembanding (Adaptive + Morfologi 7x7),0.14003417355492595,0.24566662439295592,9,7.007497710622711,proxy_photometric_ref
+T2-06,jendela tutup,0.0,Metode Usulan (Otsu + Morfologi 7x7),1.0,1.0,1,100.0,proxy_photometric_ref
+T2-06,jendela tutup,0.0,Otsu Tanpa Morfologi,1.0,1.0,1,100.0,proxy_photometric_ref
+T2-06,jendela tutup,0.0,"Ablasi 5 (Ambang Tetap T=100, Tanpa Morfologi)",1.0,1.0,1,100.0,proxy_photometric_ref
+T2-06,jendela tutup,0.0,Pembanding (Adaptive + Morfologi 7x7),0.0,0.0,0,0.0,proxy_photometric_ref
+T2-07,lampu meja,312.5,Metode Usulan (Otsu + Morfologi 7x7),0.9662370849864903,0.982828665336794,1,45.78811813186813,proxy_photometric_ref
+T2-07,lampu meja,312.5,Otsu Tanpa Morfologi,0.9655417888950055,0.9824688483858863,78,45.88427197802198,proxy_photometric_ref
+T2-07,lampu meja,312.5,"Ablasi 5 (Ambang Tetap T=100, Tanpa Morfologi)",0.9420187527816123,0.9701438273264151,81,44.74065647893773,proxy_photometric_ref
+T2-07,lampu meja,312.5,Pembanding (Adaptive + Morfologi 7x7),0.149291293464821,0.25979713639828544,10,7.17691163003663,proxy_photometric_ref
+T2-08,lampu meja 1,275.0,Metode Usulan (Otsu + Morfologi 7x7),0.9704180670098393,0.9849869763754998,1,45.69582760989011,proxy_photometric_ref
+T2-08,lampu meja 1,275.0,Otsu Tanpa Morfologi,0.9706715084460408,0.9851175137874267,67,45.783754006410255,proxy_photometric_ref
+T2-08,lampu meja 1,275.0,"Ablasi 5 (Ambang Tetap T=100, Tanpa Morfologi)",0.9752586615177238,0.9874743804625234,82,46.009114583333336,proxy_photometric_ref
+T2-08,lampu meja 1,275.0,Pembanding (Adaptive + Morfologi 7x7),0.1350895311574503,0.2380244508460924,11,6.383141597985348,proxy_photometric_ref
+T2-09,lampu meja 2,321.0,Metode Usulan (Otsu + Morfologi 7x7),0.9624261153214136,0.9808533506636339,1,47.72757841117216,proxy_photometric_ref
+T2-09,lampu meja 2,321.0,Otsu Tanpa Morfologi,0.9630892652012297,0.9811976279158214,81,47.85428113553113,proxy_photometric_ref
+T2-09,lampu meja 2,321.0,"Ablasi 5 (Ambang Tetap T=100, Tanpa Morfologi)",0.9811100289307161,0.9904649561137805,64,48.78605769230769,proxy_photometric_ref
+T2-09,lampu meja 2,321.0,Pembanding (Adaptive + Morfologi 7x7),0.14358560454289956,0.25111474641252046,8,7.178127861721611,proxy_photometric_ref
+T2-10,lampu kamar,24.5,Metode Usulan (Otsu + Morfologi 7x7),0.9855491513684966,0.9927219889663556,1,59.02531941731771,proxy_photometric_ref
+T2-10,lampu kamar,24.5,Otsu Tanpa Morfologi,0.9840175194613571,0.9919443853787229,31,59.18718973795573,proxy_photometric_ref
+T2-10,lampu kamar,24.5,"Ablasi 5 (Ambang Tetap T=100, Tanpa Morfologi)",0.5981470743815104,0.7485507234845652,1,100.0,proxy_photometric_ref
+T2-10,lampu kamar,24.5,Pembanding (Adaptive + Morfologi 7x7),0.0,0.0,0,0.0,proxy_photometric_ref
+T2-11,Lampumeja+lampukamar,302.5,Metode Usulan (Otsu + Morfologi 7x7),0.9732541562941027,0.9864458191457062,1,48.69684352106227,proxy_photometric_ref
+T2-11,Lampumeja+lampukamar,302.5,Otsu Tanpa Morfologi,0.9720060474939768,0.9858043272526482,46,48.6954842032967,proxy_photometric_ref
+T2-11,Lampumeja+lampukamar,302.5,"Ablasi 5 (Ambang Tetap T=100, Tanpa Morfologi)",0.8523296507239415,0.9202785804252797,85,42.66540750915751,proxy_photometric_ref
+T2-11,Lampumeja+lampukamar,302.5,Pembanding (Adaptive + Morfologi 7x7),0.17293287843972827,0.2948725909529775,9,8.726748511904763,proxy_photometric_ref
+T2-12,Lampumeja+lampukamar 1,270.5,Metode Usulan (Otsu + Morfologi 7x7),0.9842956768647518,0.99208569402315,2,45.1439445970696,proxy_photometric_ref
+T2-12,Lampumeja+lampukamar 1,270.5,Otsu Tanpa Morfologi,0.9837138169222355,0.99179005412029,55,45.230940934065934,proxy_photometric_ref
+T2-12,Lampumeja+lampukamar 1,270.5,"Ablasi 5 (Ambang Tetap T=100, Tanpa Morfologi)",0.8993508164305976,0.9470086396369103,70,41.28899095695971,proxy_photometric_ref
+T2-12,Lampumeja+lampukamar 1,270.5,Pembanding (Adaptive + Morfologi 7x7),0.1281463353804907,0.22718034241058044,10,5.929558722527473,proxy_photometric_ref
+T2-13,Lampumeja+lampukamar 2,328.5,Metode Usulan (Otsu + Morfologi 7x7),0.9710407395414545,0.9853076296813212,1,48.49680918040293,proxy_photometric_ref
+T2-13,Lampumeja+lampukamar 2,328.5,Otsu Tanpa Morfologi,0.9688571211837128,0.9841822555424623,51,48.49158653846154,proxy_photometric_ref
+T2-13,Lampumeja+lampukamar 2,328.5,"Ablasi 5 (Ambang Tetap T=100, Tanpa Morfologi)",0.9246087541701866,0.9608277549052722,71,46.24220180860806,proxy_photometric_ref
+T2-13,Lampumeja+lampukamar 2,328.5,Pembanding (Adaptive + Morfologi 7x7),0.1528858005471404,0.26522280086125327,10,7.692808493589744,proxy_photometric_ref
+T2-14,ruang kerja,28.5,Metode Usulan (Otsu + Morfologi 7x7),0.847391080175303,0.917392196236968,1,55.50309065934066,proxy_photometric_ref
+T2-14,ruang kerja,28.5,Otsu Tanpa Morfologi,0.8452947318071706,0.9161622988858152,54,55.64073946886447,proxy_photometric_ref
+T2-14,ruang kerja,28.5,"Ablasi 5 (Ambang Tetap T=100, Tanpa Morfologi)",0.4703282394688645,0.6397595133434477,1,100.0,proxy_photometric_ref
+T2-14,ruang kerja,28.5,Pembanding (Adaptive + Morfologi 7x7),0.0,0.0,0,0.0,proxy_photometric_ref
+T2-15,ruang tamu 2,15.5,Metode Usulan (Otsu + Morfologi 7x7),0.3088763046563134,0.471971726522192,1,53.945598672161175,proxy_photometric_ref
+T2-15,ruang tamu 2,15.5,Otsu Tanpa Morfologi,0.3082075943604714,0.4711906515282712,86,54.062643086080584,proxy_photometric_ref
+T2-15,ruang tamu 2,15.5,"Ablasi 5 (Ambang Tetap T=100, Tanpa Morfologi)",0.16662517170329672,0.28565331135452965,1,100.0,proxy_photometric_ref
+T2-15,ruang tamu 2,15.5,Pembanding (Adaptive + Morfologi 7x7),0.0,0.0,0,0.0,proxy_photometric_ref
+T2-16,ruang tamu 3,28.0,Metode Usulan (Otsu + Morfologi 7x7),0.3185142144077971,0.483141115851915,1,48.38856456043956,proxy_photometric_ref
+T2-16,ruang tamu 3,28.0,Otsu Tanpa Morfologi,0.3187828691331279,0.4834501214633955,37,48.347785027472526,proxy_photometric_ref
+T2-16,ruang tamu 3,28.0,"Ablasi 5 (Ambang Tetap T=100, Tanpa Morfologi)",0.17154694768761317,0.2928554387448334,239,89.84389308608058,proxy_photometric_ref
+T2-16,ruang tamu 3,28.0,Pembanding (Adaptive + Morfologi 7x7),0.0533577655415151,0.10130986315762279,2,1.2025669642857144,proxy_photometric_ref

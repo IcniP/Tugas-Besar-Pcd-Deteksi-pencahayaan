@@ -1,0 +1,41 @@
+Nama  ruangan bawahnya Lux 
+Settingan Kamera 
+iso 125
+shutter 100
+lensa f/1.7
+wb 5000
+Ruang tengah
+19 20
+Kamar Jendela Buka
+0 0 
+Lampu meja Buka
+322 328
+Lampu meja Buka 1
+267 267 270
+lampu meja Buka 2
+318 320
+
+jendela tutup
+0 0
+lampu meja 
+312 313
+lampu meja 1
+271 279
+lampu meja 2
+323 319
+
+lampu kamar
+24 25
+Lampumeja+lampukamar
+303 302
+Lampumeja+lampukamar 1
+270 271
+Lampumeja+lampukamar 2
+327 330
+
+ruang kerja
+29 28
+ruang tamu 2
+15 16
+ruang tamu 3
+27 29

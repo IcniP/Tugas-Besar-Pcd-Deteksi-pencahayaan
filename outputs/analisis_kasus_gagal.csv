@@ -1,0 +1,17 @@
+ID_Norm,Kondisi_Txt,Kondisi_Lampu,Lux_Aktual,Pred_Usulan,Error_lx,APE_pct,R_over_B,Analisis_Kasus
+T2-01,Ruang tengah,Redup,19.5,20.180442518945828,0.6804425189458279,3.4894488151068095,1.130969327966309,Normal / akurat
+T2-02,Kamar Jendela Buka,Mati,0.0,1.6018369599704276,1.6018369599704276,,0.6437115726360249,Gelap 0 lux (Ukur ulang; batas bawah kuantisasi sensor HP); Lampu dingin/biru (R/B=0.64)
+T2-03,Lampu meja Buka,Terang (Netral),325.0,272.6101369313912,-52.389863068608804,16.119957867264247,1.0843478100225608,Bias tanpa ROI besar (-136.0 lx)
+T2-04,Lampu meja Buka 1,Terang (Dingin/Biru),268.0,253.40447999713783,-14.595520002862173,5.446089553306781,0.7650791189016114,Lampu dingin/biru (R/B=0.77); Bias tanpa ROI besar (-98.1 lx)
+T2-05,lampu meja Buka 2,Terang (Hangat/Kuning),319.0,243.33438792361704,-75.66561207638296,23.7196276101514,1.699805268741829,Lampu hangat/kuning (R/B=1.70) -> underestimasi spektral; Bias tanpa ROI besar (-157.9 lx)
+T2-06,jendela tutup,Mati,0.0,0.46107818283367186,0.46107818283367186,,0.96575378240507,Gelap 0 lux (Ukur ulang; batas bawah kuantisasi sensor HP)
+T2-07,lampu meja,Terang (Netral),312.5,266.98901605408884,-45.510983945911164,14.563514862691573,1.0891365542564415,Bias tanpa ROI besar (-131.5 lx)
+T2-08,lampu meja 1,Terang (Dingin/Biru),275.0,247.19695702486666,-27.803042975133337,10.110197445503031,0.7647062059487235,Lampu dingin/biru (R/B=0.76); Bias tanpa ROI besar (-106.5 lx)
+T2-09,lampu meja 2,Terang (Hangat/Kuning),321.0,238.45576399086752,-82.54423600913248,25.714715267642518,1.721289038166374,Lampu hangat/kuning (R/B=1.72) -> underestimasi spektral; Bias tanpa ROI besar (-163.0 lx)
+T2-10,lampu kamar,Redup (Lampu Kamar),24.5,17.07685830534583,-7.42314169465417,30.298537529200694,0.6882683057071142,Lampu dingin/biru (R/B=0.69)
+T2-11,Lampumeja+lampukamar,Terang (Netral),302.5,311.5369350519763,9.036935051976286,2.987416546107863,1.0581871231899538,Bias tanpa ROI besar (-98.0 lx)
+T2-12,Lampumeja+lampukamar 1,Terang (Dingin/Biru),270.5,289.45759141982194,18.957591419821938,7.008351726366706,0.771767644256745,Lampu dingin/biru (R/B=0.77); Bias tanpa ROI besar (-68.0 lx)
+T2-13,Lampumeja+lampukamar 2,Terang (Hangat/Kuning),328.5,275.5161808378951,-52.98381916210491,16.12901648770317,1.5528362339935264,Lampu hangat/kuning (R/B=1.55) -> underestimasi spektral; Bias tanpa ROI besar (-147.5 lx)
+T2-14,ruang kerja,Redup,28.5,19.579441779259874,-8.920558220740126,31.300204283298687,1.3547933815937117,Lampu hangat/kuning (R/B=1.35) -> underestimasi spektral
+T2-15,ruang tamu 2,Redup,15.5,16.805294817800068,1.3052948178000676,8.421256889032694,1.0073433962106193,Normal / akurat
+T2-16,ruang tamu 3,Cukup/Jendela,28.0,104.6608084939345,76.6608084939345,273.78860176405175,0.9019983865438823,OUTLIER LUX: kertas sangat terang (μ=85) vs lux tercatat 28 lx (potensi sensor terbayang/typo); Bias tanpa ROI besar (+61.6 lx)

@@ -1,0 +1,22 @@
+# ==============================================================================
+# Dataset mentah untuk percobaan notebook (foto resolusi tinggi & arsip zip)
+# ==============================================================================
+Dataset/*
+!Dataset/cacatan_dataset_pcd.txt
+*.zip
+*.rar
+*.7z
+
+# Python & Jupyter cache
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+venv/
+
+# OS & Editor temporary files
+.DS_Store
+Thumbs.db
+desktop.ini
+~$*.xlsx
+~$*.docx
