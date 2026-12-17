@@ -1,13 +1,22 @@
 /**
  * pipeline.js — Implementasi 1:1 Pipeline Pengolahan Citra Digital (Tahap 1 s.d. Tahap 6)
- * sesuai Notebook_Tubes_PCD_Pencahayaan.ipynb & Proposal Tugas Besar PCD 2026/2027.
+ * selaras dengan `src/lighting_pipeline.py` & `Notebook_Tubes_PCD_Pencahayaan.ipynb`
+ * (Tugas Besar PCD IF25-40410 ITERA 2026/2027).
  *
- * Tahap 1: Pra-pemrosesan (Resize, Gaussian Filter 5x5) & Deteksi Otomatis ROI Kertas HVS A4
- * Tahap 2: Transformasi Intensitas (Invers Gamma sRGB IEC 61966-2-1, ITU-R BT.709 Y, Normalisasi EXIF)
- * Tahap 3: Analisis Histogram 256-Bin & Ekstraksi Fitur (mean, median, P5, P95, std, entropy, rasio gelap/silau, trimmed P5-P95)
- * Tahap 4: Segmentasi Thresholding (Otsu untuk area gelap, ambang tetap I >= 240 untuk area silau)
- * Tahap 5: Operasi Morfologi (Opening & Closing kernel elips 7x7 + hapus komponen noise kecil)
- * Tahap 6: Kalibrasi Log-Log (ln E = beta0 + beta1 * ln Y_norm) & Klasifikasi SNI 6197:2020 + Baseline Klasik
+ * Persamaan & Tahapan Inti:
+ * - Tahap 1 : Pra-pemrosesan (Gaussian Filter 5x5 separable [1,4,6,4,1]/16) & Deteksi Otomatis
+ *             ROI Kertas HVS A4 (`auto_otsu_paper`: peregangan P2-P99.5 -> Otsu -> Open/Close -> erosi).
+ * - Tahap 2 : Transformasi Intensitas:
+ *             C_lin  = C / 12.92 (C <= 0.04045) | ((C + 0.055)/1.055)^2.4 (IEC 61966-2-1)
+ *             Y_lin  = 0.2126*R_lin + 0.7152*G_lin + 0.0722*B_lin         (ITU-R BT.709)
+ *             Y_norm = Y_lin * (N^2) / (t * ISO)                          (Normalisasi EXIF)
+ * - Tahap 3 : Analisis Histogram 256-Bin ROI (mean, median, P5, P95, std, entropi Shannon H,
+ *             rasio kiri/kanan thd 100, rasio gelap/silau, keseragaman P5/mean, trimmed P5-P95).
+ * - Tahap 4 : Segmentasi Thresholding (Otsu untuk area gelap; ambang tetap I >= 240 untuk silau).
+ * - Tahap 5 : Operasi Morfologi (Opening & Closing kernel elips 7x7 radius 3 + hapus komponen < 0,3%).
+ * - Tahap 6 : Klasifikasi kecukupan berbasis distribusi histogram 0-255 (rata-rata >= 100 atau
+ *             >= 55% piksel di sisi kanan -> Cukup; > 215 atau silau >= 15% -> Berlebih) + Baseline Full.
+ *             (Referensi regresi kalibrasi notebook: ln E = 5.8623 + 0.9139 * ln Y_norm_ROI_P5P95).
  */
 
 (function (global) {
@@ -515,6 +524,8 @@
     const tRoi = performance.now() - t2;
 
     // --- Tahap 2: Transformasi Intensitas (Invers Gamma sRGB + ITU-R BT.709 Y + Normalisasi EXIF) ---
+    // Rumus selaras `stage2_intensity_transform` di src/lighting_pipeline.py:
+    //   expFactor = (N^2) / (t * ISO), Y = 0.2126*R_lin + 0.7152*G_lin + 0.0722*B_lin, Y_norm = Y * expFactor
     const t3 = performance.now();
     const N = cfg.fNumber > 0 ? cfg.fNumber : 1.7;
     const tExp = cfg.shutterDenom > 0 ? 1.0 / cfg.shutterDenom : 0.01;

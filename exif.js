@@ -1,8 +1,14 @@
 /**
- * exif.js — Parser EXIF JPEG ringan tanpa dependensi eksternal.
- * Mengekstrak FNumber (N), ExposureTime (t), ISOSpeedRatings (ISO),
- * Orientation, Make, Model, dan DateTimeOriginal untuk normalisasi eksposur:
- *   Y_norm = Y * (N^2) / (t * ISO)
+ * exif.js — Parser EXIF JPEG ringan (zero-dependency) untuk aplikasi web PCD ITERA.
+ *
+ * Memindai segmen APP1 (0xFFE1) berformat TIFF (Intel Little-Endian 0x4949 maupun
+ * Motorola Big-Endian 0x4D4D) guna mengekstrak tag IFD0 & ExifIFD yang selaras dengan
+ * fungsi `read_exif_metadata()` pada `src/lighting_pipeline.py`:
+ *   - 0x010F Make, 0x0110 Model, 0x0112 Orientation
+ *   - 0x829A ExposureTime (t, detik), 0x829D FNumber (N), 0x8827/0x8833 ISO, 0x9003 DateTimeOriginal
+ *
+ * Parameter eksposur digunakan pada Tahap 2 normalisasi radiometrik:
+ *   Y_norm = Y_lin * (N^2) / (t * ISO)
  */
 
 (function (global) {
