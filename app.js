@@ -71,6 +71,10 @@
       `Acuan Distribusi 0–255: <strong>&mu; &ge; ${cfg.meanCukupMin}</strong> atau ` +
       `<strong>Kanan &ge; ${cfg.rightRatioMinPct}%</strong> = Cukup &middot; ` +
       `Berlebih &gt; <strong>${cfg.meanBerlebihMax}</strong>`;
+    const cutLeftEl = $("histLegendCutLeft");
+    const cutRightEl = $("histLegendCutRight");
+    if (cutLeftEl) cutLeftEl.textContent = String(cfg.meanCukupMin);
+    if (cutRightEl) cutRightEl.textContent = String(cfg.meanCukupMin);
   }
 
   // ============================================================================
